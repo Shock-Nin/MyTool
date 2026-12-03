@@ -239,6 +239,9 @@ def _get_info(name):
     pw_info = ''
     btn_info = ''
 
+    # デフォルト値（未定義サイト用）
+    info = [[], [], '', '']
+
     # 資産
     if 'ViewCard' == name:
         id1_info = ['ID1', 'id']

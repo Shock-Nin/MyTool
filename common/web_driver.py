@@ -7,28 +7,25 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import Select
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 from selenium.common.exceptions import NoSuchElementException, WebDriverException, InvalidSelectorException
 from webdriver_manager.chrome import ChromeDriverManager
 
 
 def driver(headless=False):
     options = Options()
-    options.add_argument('--headless')
+    if headless:
+        options.add_argument('--headless')
     # options.add_argument('--no-sandbox')
 
     wd = None
     try:
-        if headless:
-            wd = webdriver.Chrome(ChromeDriverManager().install(), options=options)
-        else:
-            wd = webdriver.Chrome(ChromeDriverManager().install())
+        service = Service(ChromeDriverManager().install())
+        wd = webdriver.Chrome(service=service, options=options)
     except (WebDriverException, Exception) as e:
         com.log(f'WebDriver初期化エラー（リトライ中）: {str(e)}', 'W')
         try:
-            if headless:
-                wd = webdriver.Chrome(options=options)
-            else:
-                wd = webdriver.Chrome(options=None)
+            wd = webdriver.Chrome(options=options)
         except Exception as e:
             com.log('WebDriver error: ' + str(e), 'E')
 
