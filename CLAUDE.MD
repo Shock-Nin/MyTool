@@ -326,6 +326,16 @@ The tool integrates MT4 (MetaTrader 4) trading platform operations, anomaly dete
 
 ---
 
-**Last Updated**: 2025-12-20
+## EXE化コマンド
+
+ユーザーが「EXE」または「EXE化」と言った場合、以下の手順を自動的に実行する：
+
+1. **ビルド実行**: `pyinstaller mytool_exe.spec --clean`
+2. **Googleドライブにコピー**: `dist/mytool.exe` → `G:/マイドライブ/受け渡し/`
+3. **プロジェクトフォルダにコピー**: `dist/mytool.exe` → `C:/Users/Administrator/Documents/MyTool/`
+
+---
+
+**Last Updated**: 2026-02-15
 **Python Version**: 3.9+
 **Platforms**: Windows, macOS
