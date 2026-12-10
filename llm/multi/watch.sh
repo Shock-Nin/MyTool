@@ -66,11 +66,14 @@ while true; do
     name="$(basename "$f" .txt)"
     printf '[%s] 受付: %s\n' "$(date '+%H:%M:%S')" "$name"
     # 名前が .9 で終わる質問（例: foo.9.txt）はローカル9人（ask9.sh）、それ以外は ask3.sh
+    # .diary9 で終わるもの（例: 2026-12-06.diary9.txt）は英語日記の添削として ask9.sh --diary
+    opt=""
     case "$name" in
+      *.diary9) script="$BASE_DIR/ask9.sh"; opt="--diary" ;;
       *.9) script="$BASE_DIR/ask9.sh" ;;
       *)   script="$BASE_DIR/ask3.sh" ;;
     esac
-    if "$script" -f "$f" -o "$ANSWERS/$name.md"; then
+    if "$script" $opt -f "$f" -o "$ANSWERS/$name.md"; then
       printf '[%s] 完了: %s\n\n' "$(date '+%H:%M:%S')" "$name"
     else
       printf '[%s] 失敗: %s\n\n' "$(date '+%H:%M:%S')" "$name"

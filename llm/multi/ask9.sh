@@ -3,6 +3,7 @@
 #
 #   ./ask9.sh "質問文"
 #   ./ask9.sh -f question.txt -o ~/Desktop/answer.md
+#   ./ask9.sh --diary -f diary.txt -o answer.md   # 英語日記の添削モード
 #
 # 割り振り（3台×3性格で、同じ「モデル×性格」が重ならない）:
 #           楽観派         思いつき派      慎重派
@@ -30,18 +31,27 @@ die() { printf 'エラー: %s\n' "$1" >&2; exit 1; }
 command -v curl >/dev/null 2>&1 || die "curl が見つかりません"
 command -v jq   >/dev/null 2>&1 || die "jq が必要です。brew install jq を実行してください"
 
-QUESTION=""; OUT_COPY=""
+QUESTION=""; OUT_COPY=""; MODE="question"
 while [ $# -gt 0 ]; do
   case "$1" in
     -f|--file) [ -f "$2" ] || die "ファイルが見つかりません: $2"; QUESTION="$(cat "$2")"; shift 2 ;;
     -o|--out)  OUT_COPY="$2"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -d|--diary) MODE="diary"; shift ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) if [ -z "$QUESTION" ]; then QUESTION="$1"; else QUESTION="$QUESTION $1"; fi; shift ;;
   esac
 done
 [ -n "$QUESTION" ] || die "質問を渡してください。例: ./ask9.sh \"質問文\""
 
 persona_prompt() {  # $1=性格キー
+  if [ "$MODE" = "diary" ]; then
+    case "$1" in
+      optimist) echo "あなたは英語日記の添削者で「楽観派」です。良い表現は活かし、書き手の言いたいことを伸ばす方向で直してください。" ;;
+      impulse)  echo "あなたは英語日記の添削者で「思いつき派」です。ネイティブならこう言う、という自然で意外な言い換えを積極的に出してください。" ;;
+      cautious) echo "あなたは英語日記の添削者で「慎重派」です。文法・語法・綴り・時制・冠詞の誤りを厳しく漏れなく指摘してください。" ;;
+    esac
+    return
+  fi
   case "$1" in
     optimist) echo "あなたは「楽観派」です。うまくいった場合の可能性とメリットを最大限に見て答えてください。" ;;
     impulse)  echo "あなたは「思いつき派」です。深く考えず直感で、今すぐ試せる意外な一手を出してください。" ;;
@@ -55,6 +65,12 @@ FORMAT="必ず日本語で、前置きなしに次の形式だけで答えてく
 【結論】賛成／反対／条件付き のどれか1つ（1行）
 【理由】3行以内
 口調だけでなく、結論そのものがほかの人と違ってかまいません。"
+if [ "$MODE" = "diary" ]; then
+FORMAT="渡される英語日記を添削してください。前置きなしに次の形式だけで答えてください（説明は日本語）。
+【修正後の英文】日記全体を修正した英文
+【直した点】「元 → 修正：理由」を1行ずつ、重要なものから最大8個
+【評価】10点満点で「〇/10」と1行"
+fi
 
 # 割り振り表: 台|性格|モデル
 ASSIGN="Mac|optimist|$QWEN
@@ -104,16 +120,22 @@ for model in "$QWEN" "$GEMMA" "$MISTRAL"; do
 done
 for p in $PIDS; do wait "$p"; done
 
-conclusion() {  # 回答から【結論】の行を1行抜き出す
-  grep -m1 '【結論】' "$1" 2>/dev/null | sed 's/.*【結論】[：: ]*//' | cut -c1-60
+conclusion() {  # 回答から【結論】（日記モードは【評価】）の行を1行抜き出す
+  tag='【結論】'; [ "$MODE" = "diary" ] && tag='【評価】'
+  grep -m1 "$tag" "$1" 2>/dev/null | sed "s/.*$tag[：: ]*//" | cut -c1-60
 }
+if [ "$MODE" = "diary" ]; then
+  T_TITLE='ローカルLLM 9人の英語日記添削'; T_Q='日記'; T_TABLE='評価の一覧'
+else
+  T_TITLE='ローカルLLM 9人の回答'; T_Q='質問'; T_TABLE='結論の一覧'
+fi
 
 COMBINED="$RUN_DIR/combined.md"
 {
-  printf '# ローカルLLM 9人の回答\n\n'
+  printf '# %s\n\n' "$T_TITLE"
   printf -- '- 実行: %s\n\n' "$(date '+%Y-%m-%d %H:%M:%S')"
-  printf '## 質問\n\n%s\n\n' "$QUESTION"
-  printf '## 結論の一覧\n\n| 台 | 楽観派 | 思いつき派 | 慎重派 |\n|---|---|---|---|\n'
+  printf '## %s\n\n%s\n\n' "$T_Q" "$QUESTION"
+  printf '## %s\n\n| 台 | 楽観派 | 思いつき派 | 慎重派 |\n|---|---|---|---|\n' "$T_TABLE"
   for host in Mac VM VPS; do
     row="| $host"
     for key in optimist impulse cautious; do

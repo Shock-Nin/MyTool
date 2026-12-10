@@ -41,6 +41,11 @@ Ollama (11434) と LM Studio (1234) で動いているモデルを自動検出�
 （ClaudeのMac側シェルは Linux コンテナで、Macの localhost には届かない。
   この queue 経由なら、ファイルのやりとりだけで成立する。）
 
+名前の末尾で回すスクリプトが変わる。
+- `名前.9.txt` → ask9.sh（ローカルLLM 3モデル×3性格の9人。【結論】【理由】で答える）
+- `名前.diary9.txt` → `ask9.sh --diary`（英語日記の添削。9人がそれぞれ【修正後の英文】【直した点】【評価】で答え、まとめに評価の一覧が付く。例: `2026-12-06.diary9.txt`）
+- それ以外 → ask3.sh
+
 watch.sh は `profile/update_profile.py --watch` も子プロセスとして常駐させる。
 MyAI/profile の PDF・Excel を保存すると、数秒後にプロフィールが作り直される
 （落ちたら60秒おきに起動し直す。止めたいときは `PROFILE_WATCH=0`）。
