@@ -106,6 +106,11 @@ for i in range(0, len(files) - cst.KEEP_LOG):
 # メール送信(デフォルトアカウントはブログ)
 def send_mail(subject, body, to, account=cst.BLOG_MAIL, password=cst.BLOG_MAIL_PW):
 
+    # パスワード未設定(.env/環境変数の読み込み漏れ)は送信前に検知
+    if not password:
+        log('メール送信失敗: [' + to + '] ' + subject + ' | パスワード未設定(.envまたは環境変数を確認)')
+        return
+
     try:
         # MIMETextを作成
         msg = MIMEText(body, 'html')
@@ -127,8 +132,9 @@ def send_mail(subject, body, to, account=cst.BLOG_MAIL, password=cst.BLOG_MAIL_P
 
         log('メール送信: [' + to + '] ' + subject)
 
-    except:
-        log('メール送信失敗: [' + to + '] ' + subject)
+    # 失敗理由もログに残す(INFOで出力し、エラーメールの再帰送信を防ぐ)
+    except Exception as e:
+        log('メール送信失敗: [' + to + '] ' + subject + ' | ' + type(e).__name__ + ': ' + str(e))
 
 
 # メニュー系CSV読み込み
