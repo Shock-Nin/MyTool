@@ -2,9 +2,13 @@
 # -*- coding: utf-8 -*-
 
 import os
+import sys
 from dotenv import load_dotenv
 
 # .envファイルから環境変数を読み込む
+# EXEの場合は、作業フォルダに関係なくEXEと同じフォルダの.envを優先する
+if getattr(sys, 'frozen', False):
+    load_dotenv(os.path.join(os.path.dirname(sys.executable), '.env'))
 load_dotenv()
 
 # 英単語再生、監視待機回数(3秒単位)
